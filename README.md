@@ -31,8 +31,6 @@ Fullstack app with React + TypeScript frontend, Express backend, PostgreSQL stor
    npm run dev
    ```
 
-If the target database in `DATABASE_URL` does not exist, the backend now attempts to create it automatically (using the same DB user by connecting to the `postgres` database first).
-
 Frontend: `http://localhost:5173/t/demo-diner`
 Backend: `http://localhost:4000`
 

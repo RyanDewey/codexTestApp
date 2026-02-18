@@ -3,53 +3,11 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/ordering";
-
 export const pool = new Pool({
-  connectionString
+  connectionString: process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/ordering"
 });
 
-function quoteIdentifier(identifier: string) {
-  return `"${identifier.replace(/"/g, '""')}"`;
-}
-
-async function ensureDatabaseExists() {
-  try {
-    await pool.query("SELECT 1");
-    return;
-  } catch (error) {
-    const pgError = error as { code?: string; message?: string };
-    if (pgError.code !== "3D000") {
-      throw error;
-    }
-  }
-
-  const url = new URL(connectionString);
-  const databaseName = url.pathname.replace(/^\//, "");
-  if (!databaseName) {
-    throw new Error("DATABASE_URL must include a database name");
-  }
-
-  const adminUrl = new URL(connectionString);
-  adminUrl.pathname = "/postgres";
-
-  const adminPool = new Pool({ connectionString: adminUrl.toString() });
-  try {
-    await adminPool.query(`CREATE DATABASE ${quoteIdentifier(databaseName)}`);
-    console.log(`Created missing database \"${databaseName}\".`);
-  } catch (error) {
-    const pgError = error as { code?: string };
-    if (pgError.code !== "42P04") {
-      throw error;
-    }
-  } finally {
-    await adminPool.end();
-  }
-}
-
 export async function runMigrations() {
-  await ensureDatabaseExists();
-
   await pool.query(`
     CREATE EXTENSION IF NOT EXISTS pgcrypto;
     CREATE TABLE IF NOT EXISTS tenants (
